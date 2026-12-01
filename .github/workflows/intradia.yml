@@ -20,7 +20,7 @@ concurrency:
 jobs:
   intradia:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15   # incluye un reintento si el MAV pide esperar
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

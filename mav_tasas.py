@@ -5,8 +5,9 @@ MAV - Consulta de Tasas (cpd-tasas-csv) · datos del panel "Resumen".
 Documentación: https://mav-sa.atlassian.net/wiki/spaces/TMA/pages/210371330
 Una fila por grupo (vencimiento, instrumento, segmento, moneda, liquidación...) con
 tasa máx./mín./prom., monto nominal/liquidado y cantidad de instrumentos.
-Intervalo: 5 minutos entre llamadas. Se lleva un contador propio, separado del de
-Instrumentos Operados (mav_operados.py).
+Intervalo: 5 minutos entre llamadas, compartido con Instrumentos Operados: el MAV cuenta
+un solo límite por usuario para todas sus APIs (verificado 01/12/2026), así que se usa el
+mismo contador que mav_operados.py.
 """
 
 import csv
@@ -22,15 +23,10 @@ import mav_operados as mav
 API_URL = ("https://trading.mav-sa.com.ar/cgi-bin/wspd_cgi.sh/WService%3Dwsbroker1/"
            "cpd-tasas-csv.r")
 MIN_INTERVAL = 300
-STATE_FILE = os.path.join(mav.CACHE_DIR, "_ultima_llamada_tasas.txt")
 
 
 def last_call_ts():
-    try:
-        with open(STATE_FILE) as f:
-            return float(f.read().strip())
-    except Exception:
-        return 0.0
+    return mav.last_call_ts()  # contador único por usuario MAV
 
 
 def wait_seconds():
@@ -45,8 +41,8 @@ def fetch(d):
     """Texto CSV del día (sin caché). Lanza RuntimeError con mensaje legible."""
     with mav._lock:
         if time.time() - last_call_ts() < MIN_INTERVAL:
-            raise RuntimeError("El MAV exige 300 s entre consultas de tasas. Probá de nuevo en %d s."
-                               % wait_seconds())
+            raise RuntimeError("El MAV exige 300 s entre consultas (con el mismo usuario, sumando todas "
+                               "las APIs). Probá de nuevo en %d s." % wait_seconds())
         qs = urllib.parse.urlencode({"mode": "ws", "id": mav.USER, "password": mav.PASS,
                                      "fecha": d.strftime("%d/%m/%y")}, safe="/")
         req = urllib.request.Request(API_URL + "?" + qs,
@@ -57,9 +53,7 @@ def fetch(d):
         except urllib.error.URLError as e:
             raise RuntimeError("No se pudo conectar con el MAV: %s" % e)
         finally:
-            os.makedirs(mav.CACHE_DIR, exist_ok=True)
-            with open(STATE_FILE, "w") as f:
-                f.write(str(time.time()))
+            mav.set_last_call_ts()
 
     text = mav.decode(raw)
     if text.strip() and not mav.looks_like_data(text):

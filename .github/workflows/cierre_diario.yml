@@ -20,7 +20,7 @@ concurrency:
 jobs:
   cierre:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45   # hasta 3 días, con espera de 5 min entre llamadas y un reintento cada uno
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

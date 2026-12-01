@@ -64,7 +64,16 @@ def en_horario_de_mercado():
 def bajar(gh, d):
     """Pide un día al MAV y lo guarda. Devuelve True si quedó guardado."""
     try:
-        text, _ = mav.fetch_day(d)
+        try:
+            text, _ = mav.fetch_day(d)
+        except RuntimeError as e:
+            # El límite de 5 minutos es por usuario: si alguien acaba de usar la app, se espera y se
+            # reintenta una vez en lugar de perder el día.
+            if "intervalo" not in str(e).lower():
+                raise
+            print("El MAV pidió esperar (otra consulta reciente con el mismo usuario). Reintento en 5 min.", flush=True)
+            time.sleep(mav.MIN_INTERVAL + 10)
+            text, _ = mav.fetch_day(d)
     except RuntimeError as e:
         if not str(e).endswith("respuesta vacía"):
             # El texto del MAV no trae datos de operaciones; se acorta por las dudas.
@@ -91,7 +100,14 @@ def intradia(gh):
         print("El cierre de hoy ya está guardado.")
         return 0
     try:
-        text, _ = mav.fetch_day(hoy, force=True)
+        try:
+            text, _ = mav.fetch_day(hoy, force=True)
+        except RuntimeError as e:
+            if "intervalo" not in str(e).lower():
+                raise
+            print("El MAV pidió esperar (otra consulta reciente con el mismo usuario). Reintento en 5 min.", flush=True)
+            time.sleep(mav.MIN_INTERVAL + 10)
+            text, _ = mav.fetch_day(hoy, force=True)
     except Exception as e:
         msg = sin_credenciales(str(e))[:160]
         print("No se pudo bajar hoy (%s): %s" % (type(e).__name__, msg))

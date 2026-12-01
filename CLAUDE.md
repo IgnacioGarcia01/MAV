@@ -95,6 +95,17 @@ Observaciones:
   oscuro #5f96d0, #6e36c7, #2f9211, #5c72be, #28a872, #7a4b85, #0f6ffc, #357039 (vecinos pasan; todos ≈ 9,8)
 - Promedios en líneas discontinuas (marino y gris). Resumen: ECHEQ #364f8c, pagarés USD #1d9363.
 
+## Límite del MAV: uno solo por usuario (verificado 01/12/2026)
+- Los 300 s entre llamadas cuentan para TODAS las APIs juntas (tasas + instrumentos operados) y para
+  todo lo que use el mismo usuario (app y GitHub Actions). La app usa un solo contador
+  (mav_operados._ultima_llamada.txt; mav_tasas lo reutiliza).
+- Streamlit corre todas las pestañas en cada clic y Resumen va primero: Resumen se actualiza solo al
+  abrir la app (si su foto tiene > 15 min) o con su botón; si no, se comía la consulta pedida en otra
+  pestaña y el MAV la rechazaba ("Se debe respetar el intervalo…"). Así se perdió el 30/11/2026.
+- backfill.py reintenta una vez tras 5 min si el MAV pide esperar.
+- GitHub Actions atrasa mucho los cron: el cierre de las 20 h corre entre la 1 y las 8 h del día
+  siguiente y el intradiario ~1 vez por día de madrugada.
+
 ## Reglas
 - Nunca commitear credenciales. Se leen de `.env` (en .gitignore) o variables de entorno.
 - `mav_cache/` no se versiona.

@@ -178,14 +178,22 @@ def parcial_de_respaldo(cache, fecha_iso, error):
 
 
 # ====================================================================== Resumen
-def tasas_hoy(forzar):
-    """Hoy: se vuelve a pedir al MAV si la última foto tiene más de 5 minutos."""
+AUTO_EDAD = 900  # al abrir la app, Resumen se actualiza solo si su foto tiene más de 15 minutos
+
+
+def tasas_hoy(forzar, auto):
+    """Tasas de hoy. Se piden al MAV con el botón Actualizar (forzar) o, al abrir la app (auto),
+    si la foto tiene más de 15 minutos y nadie consultó al MAV en los últimos 5.
+    El MAV cuenta un solo límite de 5 minutos por usuario para todas sus APIs, y Streamlit vuelve
+    a correr todas las pestañas en cada clic: si Resumen se actualizara en cualquier clic, gastaría
+    la consulta que alguien acaba de pedir en otra pestaña (pasó el 30/11/2026)."""
     d = date.today()
     path = mt.snapshot_path(d)
     restaurar_parcial(gh_tasas, d, path)
     edad = time.time() - os.path.getmtime(path) if os.path.exists(path) else None
     aviso = None
-    if edad is None or edad >= mt.MIN_INTERVAL or forzar:
+    libre = mt.wait_seconds() <= 1  # nadie consultó al MAV en los últimos 5 minutos
+    if forzar or (auto and libre and (edad is None or edad >= AUTO_EDAD)):
         try:
             text = mt.fetch(d)
             os.makedirs(mav.CACHE_DIR, exist_ok=True)
@@ -196,6 +204,8 @@ def tasas_hoy(forzar):
             if edad is None:
                 raise
             aviso = str(e)
+    if not os.path.exists(path):  # todavía sin foto y sin consulta disponible
+        return [], "todavía sin datos de hoy: tocá Actualizar", aviso
     with open(path, encoding="utf-8") as f:
         filas = mt.parse(f.read())
     hora = datetime.fromtimestamp(os.path.getmtime(path)).strftime("%H:%M")
@@ -208,9 +218,12 @@ def tab_resumen():
     with c1:
         actualizar = st.button("Actualizar", use_container_width=True,
                                help="Vuelve a pedir los datos de hoy al MAV (máx. una vez cada 5 min).")
+    # Se actualiza solo una vez, al abrir la app; después, únicamente con su botón.
+    auto = not st.session_state.get("resumen_cargado", False)
+    st.session_state["resumen_cargado"] = True
     try:
         with st.spinner("Consultando las tasas de hoy…"):
-            filas, nota, aviso = tasas_hoy(actualizar)
+            filas, nota, aviso = tasas_hoy(actualizar, auto)
     except RuntimeError as e:
         st.error(str(e))
         return
