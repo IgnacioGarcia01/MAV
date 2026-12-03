@@ -45,7 +45,7 @@ st.set_page_config(page_title="MAV · Tasas", layout="wide")
 # por usuario. Con esto la app no lee secrets ni consulta al MAV ni a GitHub. Para reactivarla, poner False.
 APP_PAUSADA = True
 if APP_PAUSADA:
-    st.info("**MAV · Tasas está pausada.** La app no consulta al MAV por el momento.")
+    st.info("**MAV · Tasas está pausada.** La app no consulta al MAV por el momento. Todo está migrado al dashboard.")
     st.stop()
 
 
