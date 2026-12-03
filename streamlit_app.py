@@ -41,6 +41,13 @@ from github_cache import GitHubCache  # noqa: E402
 
 st.set_page_config(page_title="MAV · Tasas", layout="wide")
 
+# App pausada (03/12/2026): las credenciales del MAV las usa otra aplicación y el límite de 300 s es
+# por usuario. Con esto la app no lee secrets ni consulta al MAV ni a GitHub. Para reactivarla, poner False.
+APP_PAUSADA = True
+if APP_PAUSADA:
+    st.info("**MAV · Tasas está pausada.** La app no consulta al MAV por el momento.")
+    st.stop()
+
 
 def secret(key):
     try:
